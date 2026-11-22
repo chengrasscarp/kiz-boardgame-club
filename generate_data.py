@@ -13,7 +13,17 @@ import csv
 import hashlib
 import json
 import os
+import sys
 from collections import Counter
+
+# 依赖优先从项目内 _vendor 加载：WorkBuddy 托管的 Python 其 site-packages 会被
+# 定期重置（opencc / pypinyin 已多次丢失），_vendor 由
+#   pip install --target <repo>/_vendor opencc-python-reimplemented pypinyin
+# 生成并随仓库存在，不受环境重置影响。
+_VENDOR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_vendor")
+if os.path.isdir(_VENDOR_DIR) and _VENDOR_DIR not in sys.path:
+    sys.path.insert(0, _VENDOR_DIR)
+
 from opencc import OpenCC
 
 # 简繁转换（用于游戏名搜索时简繁通用匹配，预计算无需前端依赖）

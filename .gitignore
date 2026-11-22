@@ -5,6 +5,9 @@ BGStatsExport.json
 __pycache__/
 *.pyc
 
+# 项目内 vendored 依赖（pip --target 生成，不入库）
+_vendor/
+
 # 素材目录
 网站素材/
 
