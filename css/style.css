@@ -22,13 +22,12 @@
   --color-bronze: #CD7F32;
 
   /* --- 字体 ---
-     展示字用宋体系：横细竖粗、笔画对比明确，放大后是印刷/杂志排版的正统
-     气质；楷体笔画均匀偏细，放到 64px 会气势不足，故弃用。
-     顺序依据「字重完整度」排：Songti SC(macOS) 与思源宋体自带真字重，
-     SimSun(Windows) 只有 Regular + 合成粗，放最后兜底。
-     全部为系统字体，零网络依赖，不拖慢首屏。 */
-  --font-display: "Songti SC", "Source Han Serif SC", "Source Han Serif CN", "STSong", "SimSun", serif;
+     【对比实验 2026-12-11 17:11】展示字暂时并入正文雅黑栈，全站单一字族。
+     此时层级只能靠字重与字号两级支撑（见各标题的 font-weight）。
+     若采纳，需同步把大标题字距收到 -0.01em 以补回紧凑感；
+     若不采纳，此处回滚为宋体系即可，其余参数无需连带修改。 */
   --font-body: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC", sans-serif;
+  --font-display: var(--font-body);   /* 置于 --font-body 之后定义：虽为惰性求值，但按依赖顺序更不易误读 */
   --font-stack: var(--font-body);
 
   /* --- 字阶（模块化，约 1.25 比例） ---
@@ -259,7 +258,7 @@ input, select { font-family: inherit; }
   font-family: var(--font-display);   /* 宋体展示字：横细竖粗，大字号下笔画对比成为画面主体 */
   font-size: var(--text-hero);        /* clamp(36px,5.2vw,64px)：随视口连续缩放，避免断点硬切 */
   line-height: 1.08;                  /* 单行标题压紧行距，让字块更像一个整体而非三行文字 */
-  letter-spacing: .01em;              /* 宋体横笔细，负字距会让相邻字横线视觉连成带状；微正字距保字面呼吸 */
+  letter-spacing: -0.01em;            /* 雅黑字面饱满，轻微负字距让标题成块；中文字形再紧会碰笔，故不取 -0.02em */
   font-weight: 700;                   /* 深底浅字需要笔画重量支撑；SimSun 无真 700，此处为合成粗，64px 下可接受 */
   color: #FFFDF9;                     /* 不是纯白：米色环境里纯白会发冷、和暖色光晕冲突 */
   margin-bottom: var(--space-3);
@@ -786,7 +785,7 @@ input, select { font-family: inherit; }
   font-family: var(--font-display);
   font-size: var(--text-3xl);
   line-height: 1.15;
-  letter-spacing: .01em;              /* 同 .section-title：宋体不做负字距 */
+  letter-spacing: -0.01em;            /* 36px 属大字区间，与 hero 同规则收紧成块 */
   margin: 0 0 var(--space-1);
   color: var(--color-text);
 }
@@ -963,7 +962,7 @@ input, select { font-family: inherit; }
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   line-height: 1.25;
-  letter-spacing: .01em;              /* 宋体横笔细，负字距会连成带状；统一取微正字距 */
+  letter-spacing: -0.01em;            /* 28px 属大字区间，与 hero 同规则收紧成块 */
   color: var(--color-secondary);
   margin-bottom: var(--space-2);
 }
