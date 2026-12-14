@@ -1392,9 +1392,19 @@ function renderMemberProfile() {
   gamePlayList.sort(function(a, b) { return b.plays - a.plays; });
   var topPlayed = gamePlayList.slice(0, 8);
 
-  // Best win rate games (min 3 plays)
-  var bestRateGames = gamePlayList.filter(function(g) { return g.plays >= 3; })
-    .sort(function(a, b) { return (b.wins / b.plays) - (a.wins / a.plays) || b.plays - a.plays; })
+  // Best win rate games (min 3 plays, must have at least 1 win)
+  // 口径与成员墙 getBestStats().byPlayer 严格对齐，避免两张页面对同一玩家给出不同答案：
+  //   1) 胜率取 Math.round(wins/plays*100) 整数百分比——与下方渲染 rate 的算式完全相同；
+  //   2) 并列时按胜场多者优先（原先按场次多，与成员墙的胜场口径相反）。
+  var bestRateGames = gamePlayList.filter(function(g) {
+    // 0 胜不算「擅长」：原先只卡 plays>=3，会让 0% 战绩也被标成最擅长
+    return g.plays >= 3 && g.wins > 0;
+  })
+    .sort(function(a, b) {
+      // 先比整数胜率（降序），再比胜场数（降序）；与成员墙 tie-break 保持一致
+      return (Math.round(b.wins / b.plays * 100) - Math.round(a.wins / a.plays * 100)) ||
+             (b.wins - a.wins);
+    })
     .slice(0, 5);
 
   // Record holder games
