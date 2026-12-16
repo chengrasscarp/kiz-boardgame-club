@@ -27,18 +27,19 @@ function dashHBar(items, opts) {
   var maxV = 0;
   for (var i = 0; i < items.length; i++) maxV = Math.max(maxV, items[i].value);
   if (maxV <= 0) maxV = 1;
+  var dataMax = maxV; // 数据真实峰值：用于高亮，与上方 maxV（绘图刻度）区分
 
   var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg">';
   for (var i = 0; i < items.length; i++) {
     var it = items[i];
     var y = padTop + i * rowH;
     var bw = Math.max(2, plotW * it.value / maxV);
-    var fill = '#D4A574';
-    svg += '<text x="0" y="' + (y + rowH / 2 + 4) + '" font-size="13" fill="#5a4a3a" font-family="sans-serif">' +
+    var fill = (it.value === dataMax && dataMax > 0) ? 'var(--color-primary)' : 'var(--color-accent)'; // 峰值用陶土橙，其余沙金
+    svg += '<text class="chart-label" x="0" y="' + (y + rowH / 2 + 4) + '">' + // 字体/字号/颜色由 CSS .chart-label 接管
       dashEsc(dashTruncate(it.label, 12)) + '</text>';
     svg += '<rect x="' + plotX + '" y="' + (y + 6) + '" width="' + bw + '" height="' + (rowH - 14) + '" rx="4" fill="' + fill + '"></rect>';
     var valTxt = it.value + (it.sub ? it.sub : '');
-    svg += '<text x="' + (plotX + bw + 6) + '" y="' + (y + rowH / 2 + 4) + '" font-size="12" fill="#8a7a6a" font-family="sans-serif">' +
+    svg += '<text class="chart-value" x="' + (plotX + bw + 6) + '" y="' + (y + rowH / 2 + 4) + '">' + // 数值走 .chart-value（12px muted）
       dashEsc(valTxt) + '</text>';
   }
   svg += '</svg>';
@@ -54,6 +55,7 @@ function dashVBar(items, opts) {
   var maxV = 0;
   for (var i = 0; i < items.length; i++) maxV = Math.max(maxV, items[i].value);
   if (maxV <= 0) maxV = 1;
+  var dataMax = maxV; // 记录数据真实峰值（opts.maxV 只影响坐标刻度，不改变哪根柱子被高亮）
   if (opts.maxV && opts.maxV > maxV) maxV = opts.maxV; // 跨年统一刻度，便于对比
   var n = items.length;
   var slot = plotW / n;
@@ -64,18 +66,18 @@ function dashVBar(items, opts) {
   for (var g = 0; g <= 4; g++) {
     var gy = padT + plotH - (plotH * g / 4);
     var gv = Math.round(maxV * g / 4);
-    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="#e8d5c0" stroke-width="1"></line>';
-    svg += '<text x="' + (padL - 6) + '" y="' + (gy + 4) + '" font-size="11" fill="#8a7a6a" text-anchor="end" font-family="sans-serif">' + gv + '</text>';
+    svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="var(--color-border)" stroke-width="1"></line>'; // 网格线取边框 token，不再写裸 hex
+    svg += '<text class="chart-tick" x="' + (padL - 6) + '" y="' + (gy + 4) + '" text-anchor="end">' + gv + '</text>'; // 刻度样式由 .chart-tick 接管
   }
   for (var i = 0; i < items.length; i++) {
     var it = items[i];
     var bh = plotH * it.value / maxV;
     var bx = padL + slot * i + (slot - bw) / 2;
     var by = padT + plotH - bh;
-    var fill = '#D4A574';
+    var fill = (it.value === dataMax && dataMax > 0) ? 'var(--color-primary)' : 'var(--color-accent)'; // 峰值柱用陶土橙，其余沙金
     svg += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="3" fill="' + fill + '"></rect>';
-    svg += '<text x="' + (bx + bw / 2) + '" y="' + (by - 5) + '" font-size="11" fill="#5a4a3a" text-anchor="middle" font-family="sans-serif">' + it.value + '</text>';
-    svg += '<text x="' + (padL + slot * i + slot / 2) + '" y="' + (H - padB + 16) + '" font-size="11" fill="#5a4a3a" text-anchor="middle" font-family="sans-serif">' +
+    svg += '<text class="chart-axis-label" x="' + (bx + bw / 2) + '" y="' + (by - 5) + '" text-anchor="middle">' + it.value + '</text>'; // 柱顶数值
+    svg += '<text class="chart-axis-label" x="' + (padL + slot * i + slot / 2) + '" y="' + (H - padB + 16) + '" text-anchor="middle">' + // 横轴标签
       dashEsc(dashTruncate(it.label, 6)) + '</text>';
   }
   svg += '</svg>';
@@ -113,8 +115,8 @@ function dashHeatmap(dayCounts, year, maxDay) {
   var dayRows = [0, 2, 4, 6];
   for (var r = 0; r < dayRows.length; r++) {
     var row = dayRows[r];
-    svg += '<text x="' + (padL - 6) + '" y="' + (padT + row * step + cell - 2) +
-      '" font-size="10" fill="#8a7a6a" text-anchor="end" font-family="sans-serif">周' + dayLabels[r] + '</text>';
+    svg += '<text class="chart-tick" x="' + (padL - 6) + '" y="' + (padT + row * step + cell - 2) + // 星期标签：原 10px 低于字阶下限，改为 11px
+      '" text-anchor="end">周' + dayLabels[r] + '</text>';
   }
 
   var lastMonth = -1;
@@ -129,8 +131,8 @@ function dashHeatmap(dayCounts, year, maxDay) {
       if (cd >= minDate && cd <= maxDate) { labelMonth = cd.getMonth(); break; }
     }
     if (labelMonth !== -1 && labelMonth !== lastMonth) {
-      svg += '<text x="' + (padL + w * step) + '" y="' + (padT - 6) +
-        '" font-size="10" fill="#8a7a6a" font-family="sans-serif">' + (labelMonth + 1) + '月</text>';
+      svg += '<text class="chart-tick" x="' + (padL + w * step) + '" y="' + (padT - 6) +
+        '">' + (labelMonth + 1) + '月</text>'; // 月份标签同样走 .chart-tick
       lastMonth = labelMonth;
     }
     for (var day = 0; day < 7; day++) {

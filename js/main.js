@@ -1642,7 +1642,9 @@ function renderLeaderboard() {
     var html = '';
     for (var i = 0; i < topGames.length; i++) {
       var name = escapeHtml(getGameNameById(topGames[i].gameRefId));
+      var gPct = Math.round(topGames[i].count / ((topGames[0] && topGames[0].count) || 1) * 100); // 相对榜首的宽度百分比（0-100）
       html += '<div class="leaderboard-row">' +
+        '<span class="leaderboard-bar" style="width:' + gPct + '%"></span>' + // 极淡比例条：填充名字与数字之间的视觉空白
         '<span class="leaderboard-rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
         '<span class="leaderboard-name">' + name + '</span>' +
         '<span class="leaderboard-value">' + topGames[i].count + '场</span>' +
@@ -1657,7 +1659,9 @@ function renderLeaderboard() {
     var html = '';
     for (var i = 0; i < topPlayers.length; i++) {
       var name = escapeHtml(getPlayerNameById(topPlayers[i].id));
+      var pPct = Math.round(topPlayers[i].count / ((topPlayers[0] && topPlayers[0].count) || 1) * 100); // 相对榜首的宽度百分比
       html += '<div class="leaderboard-row">' +
+        '<span class="leaderboard-bar" style="width:' + pPct + '%"></span>' + // 极淡比例条：让差距一眼可见
         '<span class="leaderboard-rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
         '<span class="leaderboard-name">' + name + '</span>' +
         '<span class="leaderboard-value">' + topPlayers[i].count + '场</span>' +
@@ -1697,6 +1701,7 @@ function renderLeaderboard() {
       var wp = winRateList[wri];
       var wrate = Math.round(wp.wins / wp.plays * 100);
       wrHtml += '<div class="leaderboard-row">' +
+        '<span class="leaderboard-bar" style="width:' + wrate + '%"></span>' + // 胜率天然上限 100%，比例条直接按 wrate 铺
         '<span class="leaderboard-rank' + (wri < 3 ? ' top' : '') + '">' + (wri + 1) + '</span>' +
         '<span class="leaderboard-name">' + escapeHtml(getPlayerNameById(wp.id)) + '</span>' +
         '<span class="leaderboard-value">' + wrate + '% · ' + wp.wins + '胜/' + wp.plays + '场</span>' +
@@ -1709,10 +1714,17 @@ function renderLeaderboard() {
   var locsEl = document.getElementById('leaderboardLocations');
   if (locsEl) {
     var html = '';
+    var locMax = 1; // 地点榜首场次：作为比例条 100% 基准
+    for (var lm = 0; lm < data.locations.length; lm++) {
+      var lmc = locPlayCount[data.locations[lm].id] || 0;
+      if (lmc > locMax) locMax = lmc;
+    }
     for (var i = 0; i < data.locations.length; i++) {
       var loc = data.locations[i];
       var count = locPlayCount[loc.id] || 0;
+      var lPct = Math.round(count / locMax * 100); // 相对榜首的宽度百分比
       html += '<div class="leaderboard-row">' +
+        '<span class="leaderboard-bar" style="width:' + lPct + '%"></span>' + // 极淡比例条
         '<span class="leaderboard-rank' + (i < 3 ? ' top' : '') + '">' + (i + 1) + '</span>' +
         '<span class="leaderboard-name">' + escapeHtml(loc.name) + '</span>' +
         '<span class="leaderboard-value">' + count + '场</span>' +

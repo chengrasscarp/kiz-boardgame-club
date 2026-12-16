@@ -20,6 +20,11 @@
   --color-gold: #FFD700;
   --color-silver: #C0C0C0;
   --color-bronze: #CD7F32;
+  /* 名次金属色：低饱和暖调，只用于 Top3 的色条与序号。
+     原 --color-gold 亮黄、--color-silver 冷灰铺在米纸底上刺眼；这三个在白底上对比度均 ≥4.5:1 */
+  --color-medal-gold: #9A6B14;    /* 金：偏琥珀的暗金，避免亮黄与暖调打架 */
+  --color-medal-silver: #767370;  /* 银：暖灰，替代偏冷的 #C0C0C0 */
+  --color-medal-bronze: #A9592A;  /* 铜：比 #CD7F32 深一档，白底可辨 */
 
   /* --- 字体 ---
      【对比实验 2026-12-11 17:11】展示字暂时并入正文雅黑栈，全站单一字族。
@@ -500,16 +505,27 @@ input, select { font-family: inherit; }
   flex-wrap: wrap;
 }
 
+/* 标签：游戏卡片与详情页共用。
+   全部收敛为中性浅底深字（属性类信息：人数 / 最佳人数 / 年份 / 语言），
+   不再用红 / 绿 / 金三种高饱和底 —— 卡面信息密集时彩色块会喧宾夺主 */
 .tag {
   padding: 3px 10px;
   border-radius: 4px;
   font-size: var(--text-xs);
   font-weight: 500;
+  background: var(--color-bg);          /* 米色底与卡片白底只有一档差，不抢眼 */
+  color: var(--color-text-light);       /* #5a4a3a，对比度 8.3:1 */
+  border: 1px solid var(--color-border); /* 细边补齐浅底在白卡上的轮廓 */
 }
 
-.tag-primary { background: var(--color-primary); color: var(--color-white); }
-.tag-secondary { background: var(--color-secondary); color: var(--color-white); }
-.tag-accent { background: var(--color-accent); color: #4a3418; }
+/* 旧语义类名保留为中性：页面 JS 仍输出这三个类，不再差异着色 */
+.tag-primary,
+.tag-secondary,
+.tag-accent {
+  background: var(--color-bg);
+  color: var(--color-text-light);
+  border-color: var(--color-border);
+}
 
 /* ===== Game Grid ===== */
 .game-grid {
@@ -675,10 +691,12 @@ input, select { font-family: inherit; }
   line-height: 1.4;
 }
 
+/* 胜率王行：降为小号辅助信息——主信息是封面、名称、评分；
+   原 13px 主色红字与标题抢戏，改 11px muted，让强调色只留给排名徽标与封面 */
 .winrate-line {
-  font-size: var(--text-xs);
-  color: var(--color-primary);
-  margin-top: 6px;
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  margin-top: 4px;
 }
 
 .record-line {
@@ -699,19 +717,18 @@ input, select { font-family: inherit; }
   padding: 24px 20px;
   border-radius: var(--radius-md);
   text-align: center;
+  /* 卡片恢复白底：名次改由顶部色条与颜色区分，不再整卡涂亮黄/冷灰/亮铜 */
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
 }
 
-.podium-gold {
-  background: linear-gradient(135deg, #FFD700, #FFA500);
-}
+/* 前三名：顶部 4px 色条做标识，视觉重量远低于整块高饱和底色 */
+.podium-gold { border-top: 4px solid var(--color-medal-gold); }
 
-.podium-silver {
-  background: linear-gradient(135deg, #C0C0C0, #A0A0A0);
-}
+.podium-silver { border-top: 4px solid var(--color-medal-silver); }
 
-.podium-bronze {
-  background: linear-gradient(135deg, #CD7F32, #B07030);
-}
+.podium-bronze { border-top: 4px solid var(--color-medal-bronze); }
 
 .podium-medal { font-size: 40px; }
 .podium-name { font-weight: 600; color: var(--color-text); margin-top: 4px; }
@@ -1134,6 +1151,7 @@ input, select { font-family: inherit; }
 }
 
 .leaderboard-row {
+  position: relative;               /* 作为行内比例条的定位父级 */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1143,6 +1161,26 @@ input, select { font-family: inherit; }
 
 .leaderboard-row:last-child { border-bottom: none; }
 
+/* 行内比例条：宽度由 JS 按「数值 / 榜首」写入，极淡陶土色，填充名字与数字之间的空白 */
+.leaderboard-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(225, 112, 85, .08); /* 与主色同源，8% 不透明度，像水印不抢字 */
+  border-radius: 4px;
+  z-index: 0;
+  pointer-events: none;              /* 纯装饰层，不拦截点击 */
+}
+
+/* 文本层压在比例条之上，保证可读 */
+.leaderboard-row > .leaderboard-rank,
+.leaderboard-row > .leaderboard-name,
+.leaderboard-row > .leaderboard-value {
+  position: relative;
+  z-index: 1;
+}
+
 .leaderboard-rank {
   font-weight: 700;
   width: 24px;
@@ -1150,7 +1188,10 @@ input, select { font-family: inherit; }
   color: var(--color-text-muted);
 }
 
-.leaderboard-rank.top { color: var(--color-primary); }
+/* 前三名序号用低饱和金属色区分（原 .top 统一主色，无法分辨名次） */
+.leaderboard-row:nth-child(1) .leaderboard-rank { color: var(--color-medal-gold); }
+.leaderboard-row:nth-child(2) .leaderboard-rank { color: var(--color-medal-silver); }
+.leaderboard-row:nth-child(3) .leaderboard-rank { color: var(--color-medal-bronze); }
 
 .leaderboard-name {
   flex: 1;
@@ -1415,6 +1456,28 @@ input, select { font-family: inherit; }
   width: 100%;
   height: auto;
   display: block;
+}
+
+/* 图表内文字统一由 CSS 接管：字体跟随全站雅黑，字号/颜色取字阶与语义 token。
+   原先在 JS 里写死 sans-serif 与裸 hex——其中 #8a7a6a 对比度仅 3.76:1，未达 AA 4.5:1 */
+.chart-svg text {
+  font-family: var(--font-body);   /* 与正文同族，图表不再另起一套 sans-serif */
+}
+.chart-svg .chart-label {
+  font-size: var(--text-sm);       /* 横条左侧条目名 13px，与卡片正文同层级 */
+  fill: var(--color-text-light);   /* 浅墨色 #5a4a3a，对比度 8.3:1 */
+}
+.chart-svg .chart-value {
+  font-size: var(--text-xs);       /* 横条右侧数值 12px */
+  fill: var(--color-text-muted);   /* 弱化一档，让条目名先被读到 */
+}
+.chart-svg .chart-tick {
+  font-size: var(--text-2xs);      /* 坐标轴刻度/热力图月份与星期 11px（原 10px 低于字阶下限） */
+  fill: var(--color-text-muted);   /* 原 #8a7a6a 换为 5.07:1 的 muted 色 */
+}
+.chart-svg .chart-axis-label {
+  font-size: var(--text-2xs);      /* 柱顶数值与横轴标签 11px */
+  fill: var(--color-text-light);   /* 比刻度深一档，读具体数值时不至于发灰 */
 }
 
 /* 热力图较宽，桌面完整展示、移动端横向滚动 */
