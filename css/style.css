@@ -1528,6 +1528,50 @@ input, select { font-family: inherit; }
   margin-top: 6px;
 }
 
+/* ===== 看板：纪录墙 ===== */
+/* 8 条全站纪录卡：桌面 4 列 ×2 行，平板 2 列，手机 1 列 */
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) { .record-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .record-grid { grid-template-columns: 1fr; } }
+
+/* 单条纪录：米色浅底 + 细边，不用彩色底，与卡片体系一致 */
+.record-item {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* emoji 图标按字形尺寸走（不进字阶） */
+.record-icon { font-size: var(--text-lg); line-height: 1.2; }
+/* 纪录数值：主色 + 等宽数字，同一列数字对齐 */
+.record-value {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+/* 纪录名：浅墨色小标题 */
+.record-label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-light);
+}
+/* 纪录归属（游戏/玩家/日期）：更弱一档的 11px 注释 */
+.record-detail {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
 .dash-center {
   text-align: center;
 }

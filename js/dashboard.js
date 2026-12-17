@@ -153,6 +153,158 @@ function dashHeatmap(dayCounts, year, maxDay) {
   return svg;
 }
 
+// ===== 纪录墙：从现有数据集实时计算的 8 条全站纪录 =====
+// 纯统计、不新增数据字段；数据更新后自动跟着变
+function buildRecordWall(data) {
+  var plays = data.plays || [];
+  var games = data.games || [];
+  var gname = {};                                        // 游戏 id → 名称，用于详情
+  for (var gi = 0; gi < games.length; gi++) gname[games[gi].id] = games[gi].name;
+
+  // 20260107 → 2026-01-07；长度不符则原样返回
+  function fmtYmd(ymd) {
+    var s = String(ymd || '');
+    return s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8) : s;
+  }
+
+  // 1) 最长 / 最短单局：只统计有 durationMin 的对局
+  var longest = null, shortest = null;
+  for (var i = 0; i < plays.length; i++) {
+    var dm = plays[i].durationMin;
+    if (!dm || dm <= 0) continue;
+    if (!longest || dm > longest.dm) longest = { dm: dm, p: plays[i] };
+    if (!shortest || dm < shortest.dm) shortest = { dm: dm, p: plays[i] };
+  }
+
+  // 2) 单局最高分：score 是字符串，需 parseFloat；跨游戏计分不同仅作趣味纪录
+  var topScore = null;
+  for (var si = 0; si < plays.length; si++) {
+    var scores = plays[si].playerScores || [];
+    for (var sj = 0; sj < scores.length; sj++) {
+      var val = parseFloat(scores[sj].score);
+      if (isNaN(val)) continue;
+      if (!topScore || val > topScore.val) topScore = { val: val, p: plays[si], sc: scores[sj] };
+    }
+  }
+
+  // 3) 单日最多对局：按 playDateYmd 聚合并取最大
+  var dayCnt = {}, topDay = { ymd: '', n: 0 };
+  for (var di = 0; di < plays.length; di++) {
+    var ymd = String(plays[di].playDateYmd || '');
+    if (!ymd) continue;
+    dayCnt[ymd] = (dayCnt[ymd] || 0) + 1;
+    if (dayCnt[ymd] > topDay.n) topDay = { ymd: ymd, n: dayCnt[ymd] };
+  }
+
+  // 4) 单桌最多人数：一局里 playerScores 最长的一条
+  var topTable = null;
+  for (var ti = 0; ti < plays.length; ti++) {
+    var n = (plays[ti].playerScores || []).length;
+    if (!topTable || n > topTable.n) topTable = { n: n, p: plays[ti] };
+  }
+
+  // 5) 最长连胜：按时间顺序看每位玩家「自己出场」的连续获胜（不是全站连续）
+  var ordered = plays.slice().sort(function (a, b) {
+    return String(a.playDate || a.playDateYmd || '').localeCompare(String(b.playDate || b.playDateYmd || ''));
+  });
+  var curStreak = {}, bestStreak = { n: 0, pid: null };
+  for (var oi = 0; oi < ordered.length; oi++) {
+    var os = ordered[oi].playerScores || [];
+    for (var oj = 0; oj < os.length; oj++) {
+      var opid = os[oj].playerRefId;
+      if (os[oj].winner) {
+        curStreak[opid] = (curStreak[opid] || 0) + 1;
+        if (curStreak[opid] > bestStreak.n) bestStreak = { n: curStreak[opid], pid: opid };
+      } else {
+        curStreak[opid] = 0;                            // 输一场即断连胜
+      }
+    }
+  }
+
+  // 6) 最佳搭子：同一局同时出场的两人，累计同场次数最高的一对
+  var pairCnt = {}, bestPair = { n: 0, a: null, b: null };
+  for (var pi = 0; pi < plays.length; pi++) {
+    var ids = [], psc = plays[pi].playerScores || [];
+    for (var pj = 0; pj < psc.length; pj++) {
+      if (ids.indexOf(psc[pj].playerRefId) === -1) ids.push(psc[pj].playerRefId); // 去重：同一玩家只算一次
+    }
+    for (var pa = 0; pa < ids.length; pa++) {
+      for (var pb = pa + 1; pb < ids.length; pb++) {
+        var key = ids[pa] < ids[pb] ? ids[pa] + ':' + ids[pb] : ids[pb] + ':' + ids[pa]; // 小 id 在前作键
+        pairCnt[key] = (pairCnt[key] || 0) + 1;
+        if (pairCnt[key] > bestPair.n) bestPair = { n: pairCnt[key], a: ids[pa], b: ids[pb] };
+      }
+    }
+  }
+
+  // 7) 最广游戏面：玩过不同游戏款数最多的玩家
+  var kinds = {}, kcount = {}, broad = { n: 0, pid: null };
+  for (var ki = 0; ki < plays.length; ki++) {
+    var ksc = plays[ki].playerScores || [];
+    for (var kj = 0; kj < ksc.length; kj++) {
+      var kpid = ksc[kj].playerRefId, kgid = plays[ki].gameRefId;
+      kinds[kpid] = kinds[kpid] || {};
+      if (!kinds[kpid][kgid]) {                         // 该玩家首次玩这款游戏
+        kinds[kpid][kgid] = 1;
+        kcount[kpid] = (kcount[kpid] || 0) + 1;
+        if (kcount[kpid] > broad.n) broad = { n: kcount[kpid], pid: kpid };
+      }
+    }
+  }
+
+  // ---- 组装 8 条纪录：value 大字 / label 标题 / detail 归属 ----
+  var items = [];
+  if (longest) items.push({
+    icon: '⏱️', value: longest.dm + ' 分钟', label: '最长单局',
+    detail: (gname[longest.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(longest.p.playDateYmd)
+  });
+  if (shortest) items.push({
+    icon: '⚡', value: shortest.dm + ' 分钟', label: '最短单局',
+    detail: (gname[shortest.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(shortest.p.playDateYmd)
+  });
+  if (topScore) items.push({
+    icon: '💯', value: topScore.val + ' 分', label: '单局最高分',
+    detail: getPlayerNameById(topScore.sc.playerRefId) + ' · ' + (gname[topScore.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(topScore.p.playDateYmd)
+  });
+  if (topDay.n) items.push({
+    icon: '📅', value: topDay.n + ' 场', label: '单日最多对局',
+    detail: fmtYmd(topDay.ymd)
+  });
+  if (topTable) items.push({
+    icon: '👥', value: topTable.n + ' 人', label: '单桌最多人数',
+    detail: (gname[topTable.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(topTable.p.playDateYmd)
+  });
+  if (bestStreak.n) items.push({
+    icon: '🔥', value: bestStreak.n + ' 连胜', label: '最长连胜',
+    detail: getPlayerNameById(bestStreak.pid)
+  });
+  if (bestPair.n) items.push({
+    icon: '🤝', value: bestPair.n + ' 场', label: '最佳搭子',
+    detail: getPlayerNameById(bestPair.a) + ' × ' + getPlayerNameById(bestPair.b)
+  });
+  if (broad.n) items.push({
+    icon: '🎲', value: broad.n + ' 款', label: '最广游戏面',
+    detail: getPlayerNameById(broad.pid)
+  });
+
+  var html = '<div class="dash-card record-wall">' +
+    '<h3>🏆 纪录墙</h3>' +
+    '<div class="record-grid">';
+  for (var ri = 0; ri < items.length; ri++) {
+    var it = items[ri];
+    html += '<div class="record-item">' +
+      '<div class="record-icon" aria-hidden="true">' + it.icon + '</div>' +   // 图标仅装饰，读屏跳过
+      '<div class="record-value">' + dashEsc(it.value) + '</div>' +           // 纪录数值
+      '<div class="record-label">' + dashEsc(it.label) + '</div>' +           // 纪录名称
+      '<div class="record-detail">' + dashEsc(it.detail) + '</div>' +         // 归属（游戏/玩家/日期）
+    '</div>';
+  }
+  html += '</div>' +
+    '<div class="chart-note">口径：全数据集实时计算；连胜按该玩家连续出场获胜计；单局得分因各游戏计分方式不同，仅作趣味纪录</div>' +
+    '</div>';
+  return html;
+}
+
 function renderDashboard() {
   var data = requireData('dashboard');
   if (!data) return;
@@ -332,6 +484,9 @@ function renderDashboard() {
     stat(data.locations.length, '地点') +
     stat((data.plays.length / Math.max(1, data.players.length)).toFixed(1), '人均局数') +
     '</div>';
+
+  // 纪录墙：全站趣味纪录（统计自现有对局数据）
+  html += buildRecordWall(data);
 
   // 每月趋势的年份切换按钮（与热力图同款）
   var trendYearBtns = yearList.map(function (y) {
