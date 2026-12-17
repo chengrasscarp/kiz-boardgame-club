@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 年度总结 - KIZ桌游协会</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="favicon.ico">
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">🎲 KIZ桌游协会</a>
+    <button class="nav-toggle" id="navToggle" aria-label="菜单">☰</button>
+    <div class="nav-links" id="navLinks">
+      <a href="index.html">首页</a>
+      <a href="games.html">游戏库</a>
+      <a href="plays.html">活动记录</a>
+      <a href="members.html">成员墙</a>
+      <a href="leaderboard.html">排行榜</a>
+      <a href="report.html">周报</a>
+      <a href="dashboard.html">数据看板</a>
+      <a href="yearbook.html" class="active">年度总结</a>
+      <a href="about.html">关于我们</a>
+    </div>
+  </div>
+</nav>
+
+<section class="page-section" id="yearbook">
+  <div class="yb-head">
+    <div class="yb-year" aria-hidden="true">2026</div>
+    <div>
+      <h1 class="section-title">年度总结</h1>
+      <p class="section-subtitle">2026 年 1 月 1 日 – 12 月 31 日的协会对局</p>
+    </div>
+  </div>
+
+  <!-- 年度总览：场次 / 参与成员 / 游戏款数 / 活动地点 / 月均 -->
+  <div class="stats-bar yb-stats" id="ybSummary"></div>
+
+  <!-- 月度趋势：CSS 柱状图，最高月用主色 -->
+  <div class="dash-card yb-block">
+    <h3>📈 月度对局</h3>
+    <div class="yb-months" id="ybMonths"></div>
+    <div class="chart-note">单位：场；柱高按全年最高月归一化，最高月用主色</div>
+  </div>
+
+  <!-- 年度榜单与纪录 -->
+  <div class="leaderboard-grid yb-grid">
+    <div class="leaderboard-panel">
+      <h3>🔥 年度最热游戏 Top 5</h3>
+      <div id="ybTopGames"></div>
+    </div>
+    <div class="leaderboard-panel">
+      <h3>⭐ 年度活跃成员 Top 5</h3>
+      <div id="ybTopMembers"></div>
+    </div>
+    <div class="leaderboard-panel">
+      <h3>📍 年度常去地点 Top 3</h3>
+      <div id="ybTopLocations"></div>
+    </div>
+    <div class="leaderboard-panel">
+      <h3>🏆 年度纪录</h3>
+      <div class="yb-records" id="ybRecords"></div>
+    </div>
+  </div>
+
+  <!-- 成员年度卡：仅 2026 年有出场的成员，按当年场次排序 -->
+  <h2 class="profile-section-title">👥 成员年度卡片</h2>
+  <p class="profile-section-note">仅包含 2026 年有出场记录的成员，按年度场次排序</p>
+  <div class="yb-members" id="ybMembers"></div>
+</section>
+
+<footer class="footer">
+  <p>© KIZ桌游协会 · 茨坝人才公寓405 · 骰子一掷，友谊长存 🎲</p>
+</footer>
+
+<script src="js/data.js"></script>
+<script src="js/main.js"></script>
+<script src="js/yearbook.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    initNavigation();
+    renderYearbook();
+  });
+</script>
+</body>
+</html>

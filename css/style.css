@@ -191,7 +191,7 @@ input, select { font-family: inherit; }
   margin-left: auto;
 }
 
-/* 8 个导航项 + logo 在 769–1024px 区间会挤压换行，故汉堡菜单提前到 1024px 启用 */
+/* 9 个导航项 + logo 在 769–1024px 区间会挤压换行，故汉堡菜单提前到 1024px 启用 */
 @media (max-width: 1024px) {
   .nav-links {
     display: none;
@@ -1529,7 +1529,7 @@ input, select { font-family: inherit; }
 }
 
 /* ===== 看板：纪录墙 ===== */
-/* 8 条全站纪录卡：桌面 4 列 ×2 行，平板 2 列，手机 1 列 */
+/* 7 条全站纪录卡：桌面 4 列（末行 3 张），平板 2 列，手机 1 列 */
 .record-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1655,4 +1655,170 @@ input, select { font-family: inherit; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ===== Yearbook（年度总结页，2026 起） ===== */
+
+/* 页头：大号年份 + 标题并排，窄屏自动换行 */
+.yb-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-1);
+}
+/* 年份：46px 数字，用 accent-text (#8a5a2b) 保对比度，不用浅沙金 */
+.yb-year {
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--color-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 年度总览条：白底圆角边框（区别于首页整幅 stats-bar），5 项等距 */
+.yb-stats {
+  margin: var(--space-5) 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5) var(--space-4);
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+/* 看板卡片复用：年度页里作「月度对局」容器，覆盖 .dash-card 的 margin-top */
+.yb-block {
+  margin: 0 0 var(--space-4);
+}
+
+/* 月度柱状：12 列等宽，轨道固定高，柱高按 % 注入 */
+.yb-months {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding-top: var(--space-2);
+}
+.yb-month {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.yb-month-track {
+  width: 100%;
+  height: 140px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+/* 柱：默认沙金，最高月 .peak 用主色；圆角只在顶部 */
+.yb-month-bar {
+  width: 100%;
+  max-width: 26px;
+  background: var(--color-accent);
+  border-radius: 3px 3px 0 0;
+}
+.yb-month-bar.peak { background: var(--color-primary); }
+/* 场次数字 / 月份标签：11px，数字等宽对齐 */
+.yb-month-val {
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.yb-month-label {
+  font-size: var(--text-2xs);
+  color: var(--color-text-light);
+}
+
+/* 榜单与纪录：复用 leaderboard-grid，补下间距；顶部对齐避免矮面板被拉出大片空白 */
+.yb-grid {
+  margin-bottom: var(--space-4);
+  align-items: start;
+}
+
+/* 年度纪录行：标签 | 数值 | 归属靠右 */
+.yb-records { display: flex; flex-direction: column; }
+.yb-record {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;                  /* 窄屏允许归属换行，不撑破面板 */
+}
+.yb-record:last-child { border-bottom: none; }
+.yb-record-label {
+  flex: 0 0 88px;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.yb-record-value {
+  font-weight: 700;
+  color: var(--color-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.yb-record-detail {
+  margin-left: auto;
+  text-align: right;
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  max-width: 100%;
+}
+
+/* 成员年度卡片：桌面 3 列 / 1024 以下 2 列 / 560 以下 1 列 */
+.yb-members {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+@media (max-width: 1024px) { .yb-members { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .yb-members { grid-template-columns: 1fr; } }
+
+/* 成员卡：白底 + 细边，与 .member-card 同体系；整卡可点进 member.html?id= */
+.yb-member {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+  transition: transform .2s, box-shadow .2s;
+}
+.yb-member:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+/* 键盘焦点：全站 a:focus-visible 已有 2px 焦点环，这里只补偏移 */
+.yb-member:focus-visible { outline-offset: 3px; }
+
+/* 卡片头部：头像 + 名字/场次 */
+.yb-member-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+/* 覆盖 .member-avatar 的居中 margin，适配横向头部；尺寸由 renderAvatar 内联给 44px */
+.yb-member .member-avatar { margin: 0; flex: 0 0 auto; }
+.yb-member-name { font-weight: 600; font-size: var(--text-base); color: var(--color-text); }
+.yb-member-meta { font-size: var(--text-2xs); color: var(--color-text-muted); margin-top: 1px; }
+
+/* 四行年度数据：左标签 muted，右值浅墨色 */
+.yb-member-lines { display: flex; flex-direction: column; gap: 3px; }
+.yb-member-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--text-xs);
+}
+.yb-member-k { flex: 0 0 auto; color: var(--color-text-muted); }
+.yb-member-v {
+  margin-left: auto;
+  text-align: right;
+  color: var(--color-text-light);
+  min-width: 0;
+  overflow-wrap: anywhere;          /* 长游戏名换行而非溢出 */
 }
