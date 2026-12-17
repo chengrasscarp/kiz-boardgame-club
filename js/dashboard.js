@@ -153,7 +153,7 @@ function dashHeatmap(dayCounts, year, maxDay) {
   return svg;
 }
 
-// ===== 纪录墙：从现有数据集实时计算的 8 条全站纪录 =====
+// ===== 纪录墙：从现有数据集实时计算的 7 条全站纪录 =====
 // 纯统计、不新增数据字段；数据更新后自动跟着变
 function buildRecordWall(data) {
   var plays = data.plays || [];
@@ -176,15 +176,21 @@ function buildRecordWall(data) {
     if (!shortest || dm < shortest.dm) shortest = { dm: dm, p: plays[i] };
   }
 
-  // 2) 单局最高分：score 是字符串，需 parseFloat；跨游戏计分不同仅作趣味纪录
-  var topScore = null;
-  for (var si = 0; si < plays.length; si++) {
-    var scores = plays[si].playerScores || [];
-    for (var sj = 0; sj < scores.length; sj++) {
-      var val = parseFloat(scores[sj].score);
-      if (isNaN(val)) continue;
-      if (!topScore || val > topScore.val) topScore = { val: val, p: plays[si], sc: scores[sj] };
-    }
+  // 2) 最高复杂度：BGG weight 1–5 是跨游戏同一标尺，可横向比较
+  //    （原「单局最高分」已删：不同游戏计分方式不同，分数不可比）
+  var maxCx = null;
+  for (var ci = 0; ci < games.length; ci++) {
+    var cg = games[ci];
+    if (!(cg.playCount > 0) || !(cg.complexity > 0)) continue;   // 仅统计已玩过、且有复杂度的游戏
+    // 并列取舍：本体优先 → 游玩场次多 → id 小（4.0 有三款并列，避免取成扩展）
+    var cxBetter = !maxCx || cg.complexity > maxCx.v ||
+      (cg.complexity === maxCx.v && (
+        (!!maxCx.g.isExpansion && !cg.isExpansion) ||
+        (!!maxCx.g.isExpansion === !!cg.isExpansion &&
+          ((cg.playCount || 0) > (maxCx.g.playCount || 0) ||
+           ((cg.playCount || 0) === (maxCx.g.playCount || 0) && cg.id < maxCx.g.id)))
+      ));
+    if (cxBetter) maxCx = { v: cg.complexity, g: cg };
   }
 
   // 3) 单日最多对局：按 playDateYmd 聚合并取最大
@@ -237,22 +243,7 @@ function buildRecordWall(data) {
     }
   }
 
-  // 7) 最广游戏面：玩过不同游戏款数最多的玩家
-  var kinds = {}, kcount = {}, broad = { n: 0, pid: null };
-  for (var ki = 0; ki < plays.length; ki++) {
-    var ksc = plays[ki].playerScores || [];
-    for (var kj = 0; kj < ksc.length; kj++) {
-      var kpid = ksc[kj].playerRefId, kgid = plays[ki].gameRefId;
-      kinds[kpid] = kinds[kpid] || {};
-      if (!kinds[kpid][kgid]) {                         // 该玩家首次玩这款游戏
-        kinds[kpid][kgid] = 1;
-        kcount[kpid] = (kcount[kpid] || 0) + 1;
-        if (kcount[kpid] > broad.n) broad = { n: kcount[kpid], pid: kpid };
-      }
-    }
-  }
-
-  // ---- 组装 8 条纪录：value 大字 / label 标题 / detail 归属 ----
+  // ---- 组装 7 条纪录：value 大字 / label 标题 / detail 归属 ----
   var items = [];
   if (longest) items.push({
     icon: '⏱️', value: longest.dm + ' 分钟', label: '最长单局',
@@ -262,9 +253,9 @@ function buildRecordWall(data) {
     icon: '⚡', value: shortest.dm + ' 分钟', label: '最短单局',
     detail: (gname[shortest.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(shortest.p.playDateYmd)
   });
-  if (topScore) items.push({
-    icon: '💯', value: topScore.val + ' 分', label: '单局最高分',
-    detail: getPlayerNameById(topScore.sc.playerRefId) + ' · ' + (gname[topScore.p.gameRefId] || '未知游戏') + ' · ' + fmtYmd(topScore.p.playDateYmd)
+  if (maxCx) items.push({
+    icon: '🧠', value: maxCx.v.toFixed(1) + ' / 5', label: '最高复杂度',
+    detail: maxCx.g.name
   });
   if (topDay.n) items.push({
     icon: '📅', value: topDay.n + ' 场', label: '单日最多对局',
@@ -282,10 +273,6 @@ function buildRecordWall(data) {
     icon: '🤝', value: bestPair.n + ' 场', label: '最佳搭子',
     detail: getPlayerNameById(bestPair.a) + ' × ' + getPlayerNameById(bestPair.b)
   });
-  if (broad.n) items.push({
-    icon: '🎲', value: broad.n + ' 款', label: '最广游戏面',
-    detail: getPlayerNameById(broad.pid)
-  });
 
   var html = '<div class="dash-card record-wall">' +
     '<h3>🏆 纪录墙</h3>' +
@@ -300,7 +287,7 @@ function buildRecordWall(data) {
     '</div>';
   }
   html += '</div>' +
-    '<div class="chart-note">口径：全数据集实时计算；连胜按该玩家连续出场获胜计；单局得分因各游戏计分方式不同，仅作趣味纪录</div>' +
+    '<div class="chart-note">口径：全数据集实时计算；连胜按该玩家连续出场获胜计；复杂度取 BGG weight（1–5 同一标尺）</div>' +
     '</div>';
   return html;
 }
