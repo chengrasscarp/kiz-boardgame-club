@@ -1665,8 +1665,12 @@ input, select { font-family: inherit; }
   align-items: baseline;
   gap: var(--space-4);
   flex-wrap: wrap;
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2);   /* 页头与副标题之间只留 8px */
 }
+/* 标题与年份同行：去掉 .section-title 默认的下边距，避免撑高整行 */
+.yb-head .section-title { margin-bottom: 0; }
+/* 副标题独占一行：左缘贴页面内容边界，与上面的「2026」及标题整体左对齐（原先在 flex 第二列里，右移了） */
+.yb-subtitle { margin: 0 0 var(--space-5); }
 /* 年份：46px 数字，用 accent-text (#8a5a2b) 保对比度，不用浅沙金 */
 .yb-year {
   font-size: var(--text-4xl);
