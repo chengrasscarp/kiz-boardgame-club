@@ -1671,6 +1671,19 @@ input, select { font-family: inherit; }
 .yb-head .section-title { margin-bottom: 0; }
 /* 副标题独占一行：左缘贴页面内容边界，与上面的「2026」及标题整体左对齐（原先在 flex 第二列里，右移了） */
 .yb-subtitle { margin: 0 0 var(--space-5); }
+/* 年度切换：靠右的年份链接，复用看板 .heat-year-btn 外观 */
+.yb-year-switch {
+  margin-left: auto;              /* 推到页头右侧 */
+  display: flex;
+  gap: var(--space-2);
+  align-self: center;             /* 相对大号年份居中 */
+  flex-wrap: wrap;
+}
+.yb-year-switch .heat-year-btn {
+  text-decoration: none;          /* 链接按钮不显示下划线 */
+  display: inline-flex;
+  align-items: center;
+}
 /* 年份：46px 数字，用 accent-text (#8a5a2b) 保对比度，不用浅沙金 */
 .yb-year {
   font-size: var(--text-4xl);

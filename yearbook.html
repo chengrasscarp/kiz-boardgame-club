@@ -32,10 +32,11 @@
 
 <section class="page-section" id="yearbook">
   <div class="yb-head">
-    <div class="yb-year" aria-hidden="true">2026</div>
+    <div class="yb-year" id="ybYear" aria-hidden="true">2026</div>     <!-- 年份由 JS 按 ?year= 改写 -->
     <h1 class="section-title">年度总结</h1>
+    <div class="yb-year-switch" id="ybYearSwitch" aria-label="切换年度"></div>
   </div>
-  <p class="section-subtitle yb-subtitle">2026 年 1 月 1 日 – 12 月 31 日的协会对局</p>
+  <p class="section-subtitle yb-subtitle" id="ybSubtitle">2026 年 1 月 1 日 – 12 月 31 日的协会对局</p>
 
   <!-- 年度总览：场次 / 参与成员 / 游戏款数 / 活动地点 / 月均 -->
   <div class="stats-bar yb-stats" id="ybSummary"></div>
@@ -69,7 +70,7 @@
 
   <!-- 成员年度卡：仅 2026 年有出场的成员，按当年场次排序 -->
   <h2 class="profile-section-title">👥 成员年度卡片</h2>
-  <p class="profile-section-note">仅包含 2026 年有出场记录的成员，按年度场次排序</p>
+  <p class="profile-section-note" id="ybMemberNote">仅包含 2026 年有出场记录的成员，按年度场次排序</p>
   <div class="yb-members" id="ybMembers"></div>
 </section>
 

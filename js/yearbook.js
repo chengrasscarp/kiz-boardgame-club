@@ -1,8 +1,15 @@
-/* ===== 年度总结页（仅 2026） =====
-   2026-12-17 草鱼定：只做 2026 年；成员卡仅含当年有出场者；入口在主导航。
+/* ===== 年度总结页（2025 / 2026，?year= 切换） =====
+   2026-12-17 草鱼定：成员卡仅含当年有出场者；入口在主导航。
    全部数据由 js/data.js 在前端聚合，不改 generate_data.py、无需重跑生成器。 */
 
-var YB_YEAR = '2026'; // 固定只统计 2026（2024 数据仅 4 场，2025 暂不做）
+var YB_YEARS = ['2025', '2026']; // 支持的年份（升序；2024 全年仅 4 场，不做）
+var YB_DEFAULT_YEAR = '2026';    // 不带 ?year= 时默认最新年
+
+// 从 URL 读 ?year=；非法/缺省回落到默认年
+function ybPickYear() {
+  var y = new URLSearchParams(window.location.search).get('year');
+  return YB_YEARS.indexOf(y) !== -1 ? y : YB_DEFAULT_YEAR;
+}
 
 // 20260107 → 2026-01-07；长度不符则原样返回
 function ybFmtYmd(ymd) {
@@ -25,6 +32,28 @@ function renderYearbook() {
   var data = requireData('yearbook'); // 加载失败会把错误写进 #yearbook
   if (!data) return;
 
+  var year = ybPickYear();            // 当前展示年份（默认 2026）
+
+  // ---- 年份切换 + 标题 / 副标题 / 成员说明 随年份更新 ----
+  document.title = year + ' 年度总结 - KIZ桌游协会';
+  var yEl = document.getElementById('ybYear');
+  if (yEl) yEl.textContent = year;
+  var subEl = document.getElementById('ybSubtitle');
+  if (subEl) subEl.textContent = year + ' 年 1 月 1 日 – 12 月 31 日的协会对局';
+  var noteEl = document.getElementById('ybMemberNote');
+  if (noteEl) noteEl.textContent = '仅包含 ' + year + ' 年有出场记录的成员，按年度场次排序';
+  var swEl = document.getElementById('ybYearSwitch');
+  if (swEl) {
+    var swHtml = '';
+    for (var yi = 0; yi < YB_YEARS.length; yi++) {
+      var yv = YB_YEARS[yi];
+      var isCur = yv === year;
+      swHtml += '<a class="heat-year-btn' + (isCur ? ' active' : '') + '" href="yearbook.html?year=' + yv + '"' +
+        (isCur ? ' aria-current="page"' : '') + '>' + yv + ' 年</a>'; // 独立链接：可复制分享、可后退
+    }
+    swEl.innerHTML = swHtml;
+  }
+
   var allPlayers = data.players || [];
   var allGames = data.games || [];
   var allLocations = data.locations || [];
@@ -42,8 +71,8 @@ function renderYearbook() {
   function gname(id) { var g = gById[id]; return g ? g.name : '未知游戏'; }
   function lname(id) { var l = lById[id]; return l ? l.name : '未知地点'; }
 
-  // ---- 2026 年聚合：场次 / 月份 / 游戏 / 地点 / 成员数据 ----
-  var plays = [];                           // 仅 2026 年对局
+  // ---- 所选年份聚合：场次 / 月份 / 游戏 / 地点 / 成员数据 ----
+  var plays = [];                           // 仅所选年份对局
   var monthCnt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
   var gameCnt = {};                         // gid → 场次
   var locCnt = {};                          // lid → 场次
@@ -54,7 +83,7 @@ function renderYearbook() {
   for (i = 0; i < allPlays.length; i++) {
     var p = allPlays[i];
     var ymd = String(p.playDateYmd || '');
-    if (ymd.slice(0, 4) !== YB_YEAR) continue;      // 只收 2026
+    if (ymd.slice(0, 4) !== year) continue;      // 只收所选年份
     plays.push(p);
     gameCnt[p.gameRefId] = (gameCnt[p.gameRefId] || 0) + 1;
     locCnt[p.locationRefId] = (locCnt[p.locationRefId] || 0) + 1;
@@ -75,7 +104,7 @@ function renderYearbook() {
     }
   }
 
-  // ---- 每位成员对每款游戏的「历史首次出场日期」（用于判断 2026 新尝试款数）----
+  // ---- 每位成员对每款游戏的「历史首次出场日期」（用于判断所选年份新尝试款数）----
   var firstPlay = {};                               // pid → { gid: ymd }
   for (i = 0; i < allPlays.length; i++) {
     var ap = allPlays[i];
@@ -89,12 +118,12 @@ function renderYearbook() {
     }
   }
 
-  // ---- 2026 有出场的成员列表（按场次降序，同场次按 id 升序）----
+  // ---- 所选年份有出场的成员列表（按场次降序，同场次按 id 升序）----
   var activeIds = [];
   for (k in mPlays) activeIds.push(Number(k));
   activeIds.sort(function (a, b) { return (mPlays[b] - mPlays[a]) || (a - b); });
 
-  // ---- 2026 成员两两同场次数（仅成员；用于成员卡「最佳搭子」）----
+  // ---- 所选年份成员两两同场次数（仅成员；用于成员卡「最佳搭子」）----
   var pairCnt = {};                                 // '小id:大id' → 同场次数
   for (i = 0; i < plays.length; i++) {
     var pids = [];
@@ -192,9 +221,9 @@ function renderYearbook() {
     topLocEl.innerHTML = hL || '<div class="leaderboard-row"><span class="leaderboard-name">今年暂无数据</span></div>';
   }
 
-  // ========== 4) 年度纪录（仅 2026）==========
+  // ========== 4) 年度纪录（仅所选年份）==========
   var recs = [];
-  // 最长/最短单局：只统计有 durationMin 的 2026 对局
+  // 最长/最短单局：只统计有 durationMin 的所选年份对局
   var rLong = null, rShort = null;
   for (i = 0; i < plays.length; i++) {
     var dm = plays[i].durationMin;
@@ -222,7 +251,7 @@ function renderYearbook() {
   }
   if (topTable) recs.push({ label: '单桌最多人数', value: topTable.n + ' 人', detail: gname(topTable.p.gameRefId) + ' · ' + ybFmtYmd(topTable.p.playDateYmd) });
 
-  // 最长连胜：按 2026 年对局时间顺序，看成员自身连续出场获胜
+  // 最长连胜：按所选年份对局时间顺序，看成员自身连续出场获胜
   var ordered = plays.slice().sort(function (a, b) {
     return String(a.playDate || a.playDateYmd || '').localeCompare(String(b.playDate || b.playDateYmd || ''));
   });
@@ -252,7 +281,7 @@ function renderYearbook() {
   }
   if (bestPair.n) recs.push({ label: '最佳搭子', value: bestPair.n + ' 场', detail: pname(bestPair.a) + ' × ' + pname(bestPair.b) });
 
-  // 年度胜率王：成员、2026 ≥10 场，整数胜率（与站点口径一致）
+  // 年度胜率王：成员、所选年份 ≥10 场，整数胜率（与站点口径一致）
   var wrBest = null;
   for (i = 0; i < activeIds.length; i++) {
     var wpid = activeIds[i];
@@ -277,7 +306,7 @@ function renderYearbook() {
     recordsEl.innerHTML = rHtml || '<div class="yb-record"><span class="yb-record-detail">今年暂无数据</span></div>';
   }
 
-  // ========== 5) 成员年度卡片（仅 2026 有出场者）==========
+  // ========== 5) 成员年度卡片（仅所选年份有出场者）==========
   var membersEl = document.getElementById('ybMembers');
   if (membersEl) {
     var cHtml = '';
@@ -305,10 +334,10 @@ function renderYearbook() {
         }
       }
 
-      // 新尝试款数：该成员历史首次玩到这款游戏发生在 2026
+      // 新尝试款数：该成员历史首次玩到这款游戏发生在所选年份
       var newCnt = 0, fpm2 = firstPlay[pid2] || {};
       for (var ngk in fpm2) {
-        if (String(fpm2[ngk]).slice(0, 4) === YB_YEAR) newCnt++;
+        if (String(fpm2[ngk]).slice(0, 4) === year) newCnt++; // 该游戏首次出场落在所选年份才算「新尝试」
       }
 
       // 最佳搭子
