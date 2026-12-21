@@ -1,14 +1,29 @@
-/* ===== 年度总结页（2025 / 2026，?year= 切换） =====
+/* ===== 年度总结页（年份随数据自动生成，?year= 切换） =====
    2026-12-17 草鱼定：成员卡仅含当年有出场者；入口在主导航。
+   2026-12-21 草鱼定：年份列表与默认年份由数据中对局日期推导，不再硬编码（有 2027 年对局即自动出现并默认展示）。
    全部数据由 js/data.js 在前端聚合，不改 generate_data.py、无需重跑生成器。 */
 
-var YB_YEARS = ['2025', '2026']; // 支持的年份（升序；2024 全年仅 4 场，不做）
-var YB_DEFAULT_YEAR = '2026';    // 不带 ?year= 时默认最新年
+var YB_MIN_YEAR = '2025'; // 最早支持的年份（2024 全年仅 4 场，不做）；此后所有有对局的年份自动纳入
 
-// 从 URL 读 ?year=；非法/缺省回落到默认年
-function ybPickYear() {
-  var y = new URLSearchParams(window.location.search).get('year');
-  return YB_YEARS.indexOf(y) !== -1 ? y : YB_DEFAULT_YEAR;
+// 从 data.plays 的 playDateYmd 推导可用年份列表（升序、去重、仅保留 >= YB_MIN_YEAR）
+function ybGetYears(data) {
+  var years = [];                        // 收集到的年份字符串
+  var plays = (data && data.plays) || []; // 全部对局（缺失时按空数组处理）
+  for (var i = 0; i < plays.length; i++) { // 遍历每场对局
+    var ymd = String(plays[i].playDateYmd || ''); // 统一转字符串（数据源里是数字）
+    var y = ymd.slice(0, 4);             // 取前 4 位作为年份
+    if (y.length !== 4 || y < YB_MIN_YEAR) continue; // 非法年份或早于起始年则跳过
+    if (years.indexOf(y) === -1) years.push(y); // 去重后加入列表
+  }
+  years.sort();                          // 升序排列，末项即最新对局年份
+  if (!years.length) years.push(YB_MIN_YEAR); // 兜底：无任何对局时至少保留起始年
+  return years;                          // 返回可用年份（升序）
+}
+
+// 从 URL 读 ?year=；非法/缺省回落到最新年份（years 末项）
+function ybPickYear(years) {
+  var y = new URLSearchParams(window.location.search).get('year'); // 读取查询参数 year
+  return years.indexOf(y) !== -1 ? y : years[years.length - 1]; // 在列表内用所选年份，否则用最新年
 }
 
 // 20260107 → 2026-01-07；长度不符则原样返回
@@ -32,7 +47,8 @@ function renderYearbook() {
   var data = requireData('yearbook'); // 加载失败会把错误写进 #yearbook
   if (!data) return;
 
-  var year = ybPickYear();            // 当前展示年份（默认 2026）
+  var ybYears = ybGetYears(data);     // 数据覆盖的年份列表（升序，末项 = 最新对局年）
+  var year = ybPickYear(ybYears);     // 当前展示年份（缺省 = 最新对局年份）
 
   // ---- 年份切换 + 标题 / 副标题 / 成员说明 随年份更新 ----
   document.title = year + ' 年度总结 - KIZ桌游协会';
@@ -45,8 +61,8 @@ function renderYearbook() {
   var swEl = document.getElementById('ybYearSwitch');
   if (swEl) {
     var swHtml = '';
-    for (var yi = 0; yi < YB_YEARS.length; yi++) {
-      var yv = YB_YEARS[yi];
+    for (var yi = 0; yi < ybYears.length; yi++) { // 按数据推导出的年份渲染切换按钮
+      var yv = ybYears[yi];             // 当前遍历的年份
       var isCur = yv === year;
       swHtml += '<a class="heat-year-btn' + (isCur ? ' active' : '') + '" href="yearbook.html?year=' + yv + '"' +
         (isCur ? ' aria-current="page"' : '') + '>' + yv + ' 年</a>'; // 独立链接：可复制分享、可后退
