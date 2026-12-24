@@ -367,6 +367,18 @@ def filter_games(raw_games, play_counts, bgg_collection, base_play_counts):
 
         local_img = LOCAL_GAME_IMAGES.get(g["name"], "")
         thumb_url = local_img or g.get("urlThumb", "")
+        # 本地镜像封面优先：tools/mirror_covers.py 会下载到 img/covers/<id>.<ext>，
+        # 这样访问者网络打不开 cf.geekdo-images.com 时封面也能从本站同源加载。
+        mirror_thumb = ""
+        for _ext in (".jpg", ".png", ".webp"):
+            _cand = f"img/covers/{g['id']}{_ext}"
+            if os.path.isfile(os.path.join(SCRIPT_DIR, _cand)):
+                mirror_thumb = _cand
+                break
+        if mirror_thumb:
+            thumb_url = mirror_thumb
+            if owned_thumb:
+                owned_thumb = mirror_thumb
 
         games.append({
             "id": g["id"],
